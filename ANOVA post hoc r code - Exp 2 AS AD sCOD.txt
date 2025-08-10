@@ -1,0 +1,51 @@
+# Step 1: Install and load required packages
+if (!require(agricolae)) install.packages("agricolae")
+if (!require(broom)) install.packages("broom")
+library(agricolae)
+library(broom)
+
+# Step 2: Create the data frame
+data <- data.frame(
+  Group = rep(c("M1", "M2", "M3", "M4", "M5", "M6", "M7"), each=3),
+  Value = c(1.72, 1.61, 1.66,  # M1
+            1.50, 1.50, 1.55,  # M2
+            1.80, 1.61, 1,47,  # M3
+            1.53, 1.69, 1.75,  # M4
+            1.77, 1.83, 1.58,  # M5
+            1.58, 1.58, 1.72,  # M6
+            1.88, 1.64, 1.69)  # M7
+)
+
+# Step 3: Perform one-way ANOVA
+anova_result <- aov(Value ~ Group, data=data)
+
+# Print ANOVA results
+cat("\n=== ANOVA Results ===\n")
+anova_summary <- tidy(anova_result)
+print(anova_summary)
+
+# Step 4: Perform Tukey's HSD post-hoc test
+hsd <- HSD.test(anova_result, "Group", group=TRUE, console=TRUE)
+
+# Step 5: Extract and format post-hoc results with letters (highest mean = "a")
+means_table <- hsd$means
+letter_groups <- hsd$groups
+
+# Combine into a data frame
+posthoc_results <- data.frame(
+  Group = row.names(means_table),
+  Mean = means_table$Value,
+  Std_Dev = means_table$std,
+  Replicates = means_table$r,
+  Min = means_table$Min,
+  Max = means_table$Max,
+  Letters = letter_groups$groups
+)
+
+# Sort by Mean (highest to lowest) to ensure highest mean gets "a"
+posthoc_results <- posthoc_results[order(-posthoc_results$Mean), ]
+row.names(posthoc_results) <- NULL
+
+# Step 6: Print post-hoc results
+cat("\n=== Post-Hoc Results (Tukey's HSD) ===\n")
+print(posthoc_results)
